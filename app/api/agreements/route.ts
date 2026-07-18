@@ -5,7 +5,7 @@ import User from '@/models/User';
 import Notification from '@/models/Notification';
 import { sendEmail, emailTemplates } from '@/lib/email';
 import { sendNotification } from '@/lib/firebase-admin';
-import { analyzeTrustScoreWithHistory } from '@/lib/near-ai';
+import { analyzeTrustScoreWithHistory } from '@/lib/ai-service';
 
 // GET all agreements for a user
 export async function GET(request: NextRequest) {

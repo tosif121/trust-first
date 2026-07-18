@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Agreement from '@/models/Agreement';
-import { generateMediationStrategyWithHistory } from '@/lib/near-ai';
+import { generateMediationStrategyWithHistory } from '@/lib/ai-service';
 
 // POST - Trigger AI mediator call via Make.com
 export async function POST(

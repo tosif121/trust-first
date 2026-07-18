@@ -1,11 +1,12 @@
-import OpenAI from 'openai';
+import { generateObject } from 'ai';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { z } from 'zod';
 import connectDB from './mongodb';
 import Agreement from '../models/Agreement';
 import User from '../models/User';
 
-const nearAI = new OpenAI({
-  apiKey: process.env.NEAR_AI_API_KEY,
-  baseURL: process.env.NEAR_AI_BASE_URL || 'https://cloud-api.near.ai/v1',
+const google = createGoogleGenerativeAI({
+  apiKey: process.env.GEMINI_API_KEY,
 });
 
 export interface TrustScoreAnalysis {
@@ -19,7 +20,6 @@ export interface TrustScoreAnalysis {
     avgAmount: number;
     totalAmount: number;
   };
-  // NEW: Explainable AI
   confidence?: number;
   reasoning?: string[];
   processingTimeMs?: number;
@@ -46,6 +46,7 @@ export interface CreditHistory {
   earlyCount: number;
   totalAmount: number;
   avgAmount: number;
+  witnessInvolvementCount: number;
 }
 
 export interface CreditReport {
@@ -55,6 +56,26 @@ export interface CreditReport {
   totalAmount: number;
   avgAmount: number;
 }
+
+const trustScoreSchema = z.object({
+  trustScore: z.enum(['high', 'medium', 'low']),
+  riskLevel: z.number().min(0).max(100),
+  suggestedStrategy: z.string(),
+  confidence: z.number().min(0).max(1),
+  reasoning: z.array(z.string()),
+  dataPoints: z.object({
+    paymentHistory: z.number().min(0).max(100),
+    amountRisk: z.number().min(0).max(100),
+    witnessInvolvement: z.number().min(0).max(100),
+    trustScoreWeight: z.number().min(0).max(100),
+  }),
+});
+
+const mediationStrategySchema = z.object({
+  tone: z.enum(['friendly', 'neutral', 'strict']),
+  messageIntent: z.enum(['reminder', 'warning', 'escalation']),
+  openingLine: z.string(),
+});
 
 export async function getUserCreditHistory(userId: string, userEmail: string): Promise<CreditHistory | null> {
   try {
@@ -118,7 +139,7 @@ export async function getUserCreditHistory(userId: string, userEmail: string): P
       witnessInvolvementCount: witnessCount,
     };
   } catch (error: any) {
-    console.error('[NEAR AI] Error fetching credit history:', error.message);
+    console.error('[AI Service] Error fetching credit history:', error.message);
     return null;
   }
 }
@@ -134,7 +155,7 @@ export async function getUserTrustScore(userId: string, userEmail: string): Prom
     
     return user.trustScore || 75;
   } catch (error: any) {
-    console.error('[NEAR AI] Error fetching trust score:', error.message);
+    console.error('[AI Service] Error fetching trust score:', error.message);
     return 75;
   }
 }
@@ -150,9 +171,9 @@ export async function analyzeTrustScoreWithHistory(
   lenderId: string,
   lenderEmail: string
 ): Promise<TrustScoreAnalysis | null> {
-  if (!process.env.NEAR_AI_API_KEY) {
-    console.log('[NEAR AI] No API key, using fallback');
-    return getFallbackTrustScore(amount, purpose, null);
+  if (!process.env.GEMINI_API_KEY) {
+    console.log('[AI Service] No Gemini API key, using fallback');
+    return getFallbackTrustScore(amount, purpose, null, null, null);
   }
 
   try {
@@ -204,76 +225,37 @@ Based on this comprehensive data:
 4. If borrower has witness involvement history, LOWER RISK
 5. If lender has good track record, MORE LIKELY to honor agreement
 
-Respond with ONLY a JSON object with EXPLAINABLE reasoning:
-{
-  "trustScore": "high" | "medium" | "low",
-  "riskLevel": number (0-100),
-  "suggestedStrategy": "string describing recommended approach",
-  "confidence": number (0-1, how confident you are),
-  "reasoning": ["reason 1", "reason 2", "reason 3"],
-  "dataPoints": {
-    "paymentHistory": number (0-100, weight of payment history),
-    "amountRisk": number (0-100, risk from amount),
-    "witnessInvolvement": number (0-100, trust from witnesses),
-    "trustScoreWeight": number (0-100, weight of existing trust score)
-  }
-}
-
-Example: {
-  "trustScore": "medium", 
-  "riskLevel": 45, 
-  "suggestedStrategy": "Recommend installment plan with semi-monthly payments",
-  "confidence": 0.85,
-  "reasoning": [
-    "Borrower has 66% on-time rate (moderate reliability)",
-    "Amount is 1.5x their average (elevated risk)",
-    "Has witness involvement in 2 past agreements (trust factor)"
-  ],
-  "dataPoints": {
-    "paymentHistory": 66,
-    "amountRisk": 35,
-    "witnessInvolvement": 20,
-    "trustScoreWeight": 75
-  }
-}`;
+Provide an EXPLAINABLE reasoning output via the strict JSON schema.`;
 
     const startTime = Date.now();
     
-    const response = await nearAI.chat.completions.create({
-      model: 'Qwen/Qwen3-30B-A3B-Instruct-2507',
-      messages: [{ role: 'user', content: prompt }],
+    const { object } = await generateObject({
+      model: google('gemini-3.5-flash'),
+      schema: trustScoreSchema,
+      prompt: prompt,
       temperature: 0.3,
-      max_tokens: 800,
     });
 
     const endTime = Date.now();
     const processingTime = endTime - startTime;
 
-    const content = response.choices[0]?.message?.content?.trim();
-    if (!content) {
-      console.error('[NEAR AI] Empty response, using fallback');
-      return getFallbackTrustScore(amount, purpose, borrowerHistory);
-    }
-
-    const parsed = JSON.parse(content);
-    
-    console.log('[NEAR AI] Analysis complete:', {
-      trustScore: parsed.trustScore,
-      riskLevel: parsed.riskLevel,
-      confidence: parsed.confidence,
+    console.log('[AI Service] Analysis complete:', {
+      trustScore: object.trustScore,
+      riskLevel: object.riskLevel,
+      confidence: object.confidence,
       processingTime: `${processingTime}ms`,
     });
     
     return {
-      trustScore: parsed.trustScore || 'medium',
-      riskLevel: parsed.riskLevel || 50,
-      suggestedStrategy: parsed.suggestedStrategy || 'Standard repayment terms',
+      trustScore: object.trustScore,
+      riskLevel: object.riskLevel,
+      suggestedStrategy: object.suggestedStrategy,
       analyzedAt: new Date(),
-      confidence: parsed.confidence || 0.5,
-      reasoning: parsed.reasoning || [],
+      confidence: object.confidence,
+      reasoning: object.reasoning,
       processingTimeMs: processingTime,
-      modelUsed: 'Qwen/Qwen3-30B-A3B-Instruct-2507',
-      dataPoints: parsed.dataPoints,
+      modelUsed: 'gemini-3.5-flash',
+      dataPoints: object.dataPoints,
       borrowerCreditReport: borrowerHistory ? {
         totalAgreements: borrowerHistory.totalAgreements,
         onTimeRate: borrowerHistory.onTimeRate,
@@ -288,8 +270,8 @@ Example: {
       } : undefined,
     };
   } catch (error: any) {
-    console.error('[NEAR AI] Error:', error.message, '- using fallback');
-    return getFallbackTrustScore(amount, purpose, null, borrowerHistory, lenderHistory);
+    console.error('[AI Service] Error:', error.message, '- using fallback');
+    return getFallbackTrustScore(amount, purpose, null, null, null);
   }
 }
 
@@ -312,7 +294,13 @@ export async function analyzeTrustScore(
   );
 }
 
-function getFallbackTrustScore(amount: number, purpose: string, borrowerHistory: CreditHistory | null, lenderHistory: CreditHistory | null): TrustScoreAnalysis {
+function getFallbackTrustScore(
+    amount: number, 
+    purpose: string, 
+    borrowerHistory: CreditHistory | null, 
+    lenderHistory: CreditHistory | null,
+    _ignore?: any
+): TrustScoreAnalysis {
   const purposeLower = (purpose || '').toLowerCase();
   const isEmergency = purposeLower.includes('emergency') || purposeLower.includes('medical');
   const isLargeAmount = amount > 500000;
@@ -405,8 +393,8 @@ export async function generateMediationStrategyWithHistory(
   daysOverdue: number,
   currentStatus: string
 ): Promise<MediationStrategy | null> {
-  if (!process.env.NEAR_AI_API_KEY) {
-    console.log('[NEAR AI] No API key, using fallback');
+  if (!process.env.GEMINI_API_KEY) {
+    console.log('[AI Service] No API key, using fallback');
     return getFallbackMediationStrategy(borrowerName, lenderName, daysOverdue, null);
   }
 
@@ -444,37 +432,23 @@ Determine tone based on:
 - If borrower's on-time rate <50% or days overdue >30, use STRICT
 
 Also consider if this is first time or recurring delay.
+Respond strictly in the expected JSON format.`;
 
-Respond with ONLY JSON:
-{
-  "tone": "friendly" | "neutral" | "strict",
-  "messageIntent": "reminder" | "warning" | "escalation",
-  "openingLine": "natural opening for the AI to say"
-}`;
-
-    const response = await nearAI.chat.completions.create({
-      model: 'Qwen/Qwen3-30B-A3B-Instruct-2507',
-      messages: [{ role: 'user', content: prompt }],
+    const { object } = await generateObject({
+      model: google('gemini-3.5-flash'),
+      schema: mediationStrategySchema,
+      prompt: prompt,
       temperature: 0.3,
-      max_tokens: 500,
     });
 
-    const content = response.choices[0]?.message?.content?.trim();
-    if (!content) {
-      console.error('[NEAR AI] Empty response, using fallback');
-      return getFallbackMediationStrategy(borrowerName, lenderName, daysOverdue, borrowerHistory);
-    }
-
-    const parsed = JSON.parse(content);
-    
     return {
-      tone: parsed.tone || baseTone,
-      messageIntent: parsed.messageIntent || intent,
-      openingLine: parsed.openingLine || `Hello ${borrowerName}, this is regarding your lending agreement with ${lenderName}.`,
+      tone: object.tone,
+      messageIntent: object.messageIntent,
+      openingLine: object.openingLine,
       strategyGeneratedAt: new Date(),
     };
   } catch (error: any) {
-    console.error('[NEAR AI] Error:', error.message, '- using fallback');
+    console.error('[AI Service] Error:', error.message, '- using fallback');
     return getFallbackMediationStrategy(borrowerName, lenderName, daysOverdue, null);
   }
 }

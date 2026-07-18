@@ -5,9 +5,9 @@
 ![TrustFirst](https://img.shields.io/badge/TrustFirst-NEAR%20Blockchain-blue?style=for-the-badge)
 ![Next.js](https://img.shields.io/badge/Next.js-16.0-black?style=for-the-badge&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?style=for-the-badge&logo=typescript)
-![NEAR AI](https://img.shields.io/badge/NEAR-AI%20Cloud-green?style=for-the-badge)
+![Gemini AI](https://img.shields.io/badge/Gemini-3.5%20Flash-blue?style=for-the-badge)
 
-**Blockchain-powered informal lending with AI mediation and TEE security**
+**Blockchain-powered informal lending with intelligent AI mediation**
 
 [Features](#-features) • [Tech Stack](#-tech-stack) • [Getting Started](#-getting-started) • [Web3 Integration](#-web3-integration)
 
@@ -48,7 +48,7 @@
 ### The Solution
 TrustFirst provides:
 - ✅ **NEAR Blockchain** for transparent, immutable agreements
-- ✅ **NEAR AI Cloud** with TEE security for private AI negotiations
+- ✅ **Gemini AI** for robust AI negotiations and trust scoring
 - ✅ AI-generated personalized repayment plans
 - ✅ Automated reminders via email and AI voice calls
 - ✅ Group lending for community support
@@ -68,10 +68,9 @@ TrustFirst provides:
 - **Decentralized Trust**: No central authority needed
 - **On-chain Verification**: Cryptographic proof of agreements
 
-### 2. **NEAR AI Cloud with TEE Security** 🔒
-- **Trusted Execution Environment (TEE)**: All AI processing happens in secure enclaves
-- **Privacy-Preserving AI**: Conversations encrypted and private
-- **Claude Sonnet 4.5**: Powered by Anthropic's latest model via NEAR AI
+### 2. **Gemini AI Integration** 🤖
+- **Vercel AI SDK**: Strictly typed, robust AI architecture
+- **Google Gemini 3.5 Flash**: Powered by Google's fast reasoning model
 - **AI Negotiation Chat**: Borrowers can chat with AI to:
   - Extend deadlines (using buffer days)
   - Get payment advice
@@ -82,7 +81,7 @@ TrustFirst provides:
 - **Real-time Updates**: Agreement updates instantly after AI approval
 
 ### 3. **AI-Powered Installment Planning** 🤖
-- **Google Gemini 2.5 Flash**: Multiple free models with fallback
+- **Google Gemini 3.5 Flash**: State-of-the-art fast reasoning model
 - Generates 3 personalized repayment plans:
   - **Aggressive**: Fast repayment, higher installments
   - **Balanced**: Moderate payments over reasonable time
@@ -153,30 +152,19 @@ TrustFirst leverages NEAR Protocol for:
 4. **Smart Contracts**: Automated enforcement of terms
 5. **Decentralized Trust**: No central authority needed
 
-### NEAR AI Cloud
-TrustFirst uses NEAR AI Cloud for secure AI processing:
+### Gemini AI via Vercel AI SDK
+TrustFirst uses Google's Gemini 3.5 Flash for intelligent processing:
 
-1. **TEE Security**: Trusted Execution Environment ensures privacy
-2. **Encrypted Processing**: All AI conversations are encrypted
-3. **No Data Leakage**: Even platform operators can't see raw data
-4. **Claude Sonnet 4.5**: Latest AI model via NEAR AI
+1. **Unified AI Architecture**: Vercel AI SDK handles all generative logic
+2. **Type-Safe Responses**: using Zod schemas for perfect data parsing
+3. **Trust Scoring**: AI analyzes credit history to determine trust scores
+4. **Mediation Strategies**: Generates tailored advice for debt collection
 5. **Real-time Negotiation**: Instant deadline extensions and advice
 
-**Test NEAR AI Integration:**
-```
-GET /api/test-near-ai
-```
-Returns:
-- Model: anthropic/claude-sonnet-4-5
-- Response time
-- Token usage
-- Actual AI response
-
 ### Privacy Features
-- **TEE-Secured Chats**: All negotiations happen in secure enclaves
-- **End-to-End Encryption**: Messages encrypted in transit
-- **Zero-Knowledge Proofs**: Verify without revealing data
-- **Decentralized Storage**: No single point of failure
+- **End-to-End Encryption**: App data is securely transmitted
+- **Role-based Access**: Borrowers and lenders only see their respective data
+- **Decentralized Storage**: Agreements backed by NEAR blockchain
 
 ---
 
@@ -187,6 +175,7 @@ Returns:
 - **TypeScript** - Type-safe development
 - **Tailwind CSS** - Utility-first styling
 - **Shadcn/ui** - Beautiful component library
+- **Framer Motion** - Premium micro-animations & scroll reveals
 - **Lucide Icons** - Modern icon set
 
 ### Backend & Database
@@ -196,12 +185,10 @@ Returns:
 
 ### Web3 & Blockchain
 - **NEAR Protocol** - Layer-1 blockchain for agreements
-- **NEAR AI Cloud** - TEE-secured AI processing
-- **Claude Sonnet 4.5** - AI model via NEAR AI
 
 ### AI & Automation
-- **NEAR AI Cloud** - Privacy-preserving AI negotiations
-- **Google Gemini 2.5 Flash** - AI installment planning
+- **Vercel AI SDK** - Strictly typed, robust AI architecture
+- **Google Gemini 3.5 Flash** - Unified model for negotiations, planning, and scoring
 - **VAPI AI** - Conversational voice calling
 - **Make.com** - Webhook automation workflows
 
@@ -233,18 +220,18 @@ Returns:
 └─┬───────┬──────┬──────────┬──────────┬──────────┬──────────┘
   │       │      │          │          │          │
   ▼       ▼      ▼          ▼          ▼          ▼
-┌────┐ ┌────┐ ┌──────┐  ┌──────┐  ┌──────┐  ┌────────┐
-│ DB │ │NEAR│ │NEAR  │  │Gemini│  │VAPI  │  │Radar.io│
-│    │ │ AI │ │Block │  │  AI  │  │  AI  │  │Location│
-└────┘ └────┘ └──────┘  └──────┘  └──────┘  └────────┘
-MongoDB  TEE   Chain                                    
+┌────┐ ┌──────┐ ┌──────┐  ┌──────┐  ┌────────┐
+│ DB │ │ NEAR │ │Gemini│  │VAPI  │  │Radar.io│
+│    │ │ Chain│ │  AI  │  │  AI  │  │Location│
+└────┘ └──────┘ └──────┘  └──────┘  └────────┘
+MongoDB                   
 ```
 
 ### Data Flow
 
 1. **User Authentication**: Firebase handles login/signup
 2. **Agreement Creation**: Stored in MongoDB + NEAR blockchain
-3. **AI Negotiation**: NEAR AI Cloud with TEE security
+3. **AI Negotiation**: Gemini AI analyzes requests and history
 4. **AI Planning**: Gemini generates installment plans
 5. **Notifications**: Nodemailer sends emails
 6. **Voice Calls**: VAPI AI makes conversational calls
@@ -255,7 +242,7 @@ MongoDB  TEE   Chain
 
 ### AI Installment Planning
 
-The AI installment planner uses Google Gemini 2.5 Pro to generate personalized repayment schedules:
+The AI installment planner uses Google Gemini 3.5 Flash to generate personalized repayment schedules:
 
 1. **Input Analysis**: Analyzes amount, due date, and borrower context
 2. **Plan Generation**: Creates 3 distinct plans with different strategies

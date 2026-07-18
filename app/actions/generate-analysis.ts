@@ -1,6 +1,6 @@
 "use server"
 
-import { analyzeTrustScoreWithHistory } from "@/lib/near-ai"
+import { analyzeTrustScoreWithHistory } from "@/lib/ai-service"
 import connectDB from "@/lib/mongodb"
 import Agreement from "@/models/Agreement"
 import User from "@/models/User"
